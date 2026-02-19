@@ -1,0 +1,30 @@
+{
+  "users": [
+    {
+      "uid": "uid_admin_001",
+      "name": "JDS Admin",
+      "email": "admin@gmail.com",
+      "role": "admin",
+      "isActive": true
+    },
+    {
+      "uid": "uid_member_001",
+      "name": "Maintenance Member",
+      "email": "member@gmail.com",
+      "role": "member",
+      "isActive": true
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Lift Maintenance Check",
+      "description": "Monthly safety inspection and lubrication.",
+      "assignedTo": "uid_member_001",
+      "assignedToName": "Maintenance Member",
+      "createdBy": "uid_admin_001",
+      "createdByName": "JDS Admin",
+      "status": "In Progress",
+      "progress": 55
+    }
+  ]
+}
