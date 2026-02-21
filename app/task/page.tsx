@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { FormEvent, useEffect, useState, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/components/protected-route';
 import { ProgressBar } from '@/components/progress-bar';
 import { StatusBadge } from '@/components/status-badge';
@@ -20,37 +20,43 @@ const statuses: TaskStatus[] = ['Pending', 'In Progress', 'On Hold', 'Completed'
 export default function TaskPage() {
   return (
     <ProtectedRoute>
-      <TaskDetail />
+      {/* Suspense is required by Next.js when using useSearchParams in a static export */}
+      <Suspense fallback={<p className="centered">Loading task details...</p>}>
+        <TaskDetail />
+      </Suspense>
     </ProtectedRoute>
   );
 }
 
 function TaskDetail() {
-  const params = useParams<{ taskId: string }>();
+  const searchParams = useSearchParams();
+  const taskId = searchParams.get('id'); // Grabs the ID from ?id=...
   const router = useRouter();
+
   const { appUser, isAdmin } = useAuth();
   const [task, setTask] = useState<Task | null>(null);
   const [logs, setLogs] = useState<TaskLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ status: 'In Progress' as TaskStatus, progress: 0, comment: '' });
 
-  const load = async () => {
-    setLoading(true);
-    const [taskData, taskLogs] = await Promise.all([
-      fetchTaskById(params.taskId),
-      fetchTaskLogs(params.taskId),
-    ]);
-    setTask(taskData);
-    setLogs(taskLogs);
-    if (taskData) {
-      setForm({ status: taskData.status, progress: taskData.progress, comment: '' });
-    }
-    setLoading(false);
-  };
-
   useEffect(() => {
+    const load = async () => {
+      if (!taskId) return; // Safety check
+      setLoading(true);
+      const [taskData, taskLogs] = await Promise.all([
+        fetchTaskById(taskId),
+        fetchTaskLogs(taskId),
+      ]);
+      setTask(taskData);
+      setLogs(taskLogs);
+      if (taskData) {
+        setForm({ status: taskData.status, progress: taskData.progress, comment: '' });
+      }
+      setLoading(false);
+    };
+
     void load();
-  }, [params.taskId]);
+  }, [taskId]); // Now listens for changes to taskId instead of params.taskId
 
   const submitUpdate = async (event: FormEvent) => {
     event.preventDefault();
@@ -64,7 +70,15 @@ function TaskDetail() {
       actor: appUser,
     });
 
-    await load();
+    // Manually refresh data after update
+    if (taskId) {
+      const [taskData, taskLogs] = await Promise.all([
+        fetchTaskById(taskId),
+        fetchTaskLogs(taskId),
+      ]);
+      setTask(taskData);
+      setLogs(taskLogs);
+    }
   };
 
   const removeTask = async () => {
@@ -73,6 +87,7 @@ function TaskDetail() {
     router.replace('/');
   };
 
+  if (!taskId) return <p className="centered">No task ID provided.</p>;
   if (loading) return <p className="centered">Loading...</p>;
   if (!task) return <p className="centered">Task not found.</p>;
 

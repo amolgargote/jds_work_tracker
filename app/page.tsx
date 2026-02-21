@@ -207,7 +207,7 @@ function Dashboard() {
               {tasks.map((task) => (
                 <tr key={task.id}>
                   <td>
-                    <Link href={`/tasks/${task.id}`}>{task.title}</Link>
+                    <Link href={`/task?id=${task.id}`}>{task.title}</Link>
                   </td>
                   <td>{task.assignedToName}</td>
                   <td>

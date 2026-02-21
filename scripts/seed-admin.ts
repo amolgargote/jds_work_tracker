@@ -23,7 +23,13 @@ if (!getApps().length) {
 const db = getFirestore();
 
 async function run() {
-  const ref = db.collection('users').doc(firstAdminUid);
+
+  // Add this safety check:
+  if (!firstAdminUid) {
+    throw new Error("firstAdminUid is missing or undefined!");
+  }
+
+  const ref = db.collection('users').doc(firstAdminUid!);
   const snap = await ref.get();
 
   if (!snap.exists) {
